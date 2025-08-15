@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Noyon pig</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --error: #ef4444;
+      --error-hover: #dc2626;
+      --text: #111827;
+      --text-light: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f9fafb;
+      --card-bg: #ffffff;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+    
+    .login-container {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--card-bg);
+      border-radius: 1rem;
+      box-shadow: var(--shadow-lg);
+      padding: 2rem;
+      animation: fadeIn 0.4s ease-out;
+      position: relative;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .login-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    
+    .login-header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      color: var(--primary);
+    }
+    
+    .login-header svg {
+      width: 24px;
+      height: 24px;
+    }
+    
+    .input-group {
+      margin-bottom: 1.25rem;
+    }
+    
+    .input-group label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+    
+    .input-field {
+      position: relative;
+    }
+    
+    .input-field input {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      font-size: 0.9375rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    
+    .input-field input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+    
+    .forgot-password {
+      display: block;
+      text-align: right;
+      font-size: 0.8125rem;
+      margin-top: 0.25rem;
+    }
+    
+    .forgot-password a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    
+    .forgot-password a:hover {
+      text-decoration: underline;
+    }
+    
+    .login-button {
+      width: 100%;
+      padding: 0.875rem;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      margin-top: 0.5rem;
+    }
+    
+    .login-button:hover {
+      background-color: var(--primary-hover);
+    }
+    
+    .login-button:active {
+      transform: translateY(1px);
+    }
+    
+    .error-message {
+      color: var(--error);
+      font-size: 0.8125rem;
+      margin-top: 0.5rem;
+      display: none;
+    }
+    
+    .success-message {
+      color: #10b981;
+      font-size: 0.8125rem;
+      margin-top: 0.5rem;
+      display: none;
+    }
+    
+    /* Loading state */
+    .login-button.loading {
+      position: relative;
+      pointer-events: none;
+      color: transparent;
+    }
+    
+    .login-button.loading::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    .signup-link {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.875rem;
+      color: var(--text-light);
+    }
+    
+    .signup-link a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    
+    .signup-link a:hover {
+      text-decoration: underline;
+    }
+    
+    /* Modal styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .modal-content {
+      background-color: var(--card-bg);
+      padding: 2rem;
+      border-radius: 1rem;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeIn 0.3s ease-out;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .modal-header h2 {
+      font-size: 1.25rem;
+      color: var(--text);
+    }
+    
+    .close-modal {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-light);
+    }
+    
+    @keyframes spin {
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-header">
+      <h1>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+         Login
+      </h1>
+    </div>
+    
+    <div class="input-group">
+      <label for="email">Email</label>
+      <div class="input-field">
+        <input type="email" id="email" placeholder="Enter your Email" required>
+      </div>
+      <div class="error-message" id="email-error"></div>
+    </div>
+    
+    <div class="input-group">
+      <label for="password">Password</label>
+      <div class="input-field">
+        <input type="password" id="password" placeholder="Enter your password" required>
+      </div>
+      <span class="forgot-password">
+        <a href="#" id="forgot-password-link">Forgot password?</a>
+      </span>
+      <div class="error-message" id="password-error"></div>
+    </div>
+    
+    <button type="button" class="login-button" onclick="login()">Login</button>
+    
+    <div class="error-message" id="login-error"></div>
+    <div class="success-message" id="success-message"></div>
+    
+    <div class="signup-link">
+      Don't have an account? <a href="signup.html">Sign up</a>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal" id="forgot-password-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Reset Password</h2>
+        <button class="close-modal" id="close-modal">&times;</button>
+      </div>
+      <p>Enter your email address and we'll send you a link to reset your password.</p>
+      <div class="input-group" style="margin-top: 1.5rem;">
+        <label for="reset-email">Email</label>
+        <div class="input-field">
+          <input type="email" id="reset-email" placeholder="Enter your email" required>
+        </div>
+        <div class="error-message" id="reset-email-error"></div>
+      </div>
+      <button type="button" class="login-button" id="send-reset-link">Send Reset Link</button>
+      <div class="error-message" id="reset-error"></div>
+      <div class="success-message" id="reset-success"></div>
+    </div>
+  </div>
+
+  <script>
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyAcpMkjKftV1eyXJScCciZVkORGxAoDGK0",
+      authDomain: "lock-72019.firebaseapp.com",
+      projectId: "lock-72019",
+      storageBucket: "lock-72019.appspot.com",
+      messagingSenderId: "599838102060",
+      appId: "1:599838102060:web:0dc9cce57e2087ac00f789",
+      measurementId: "G-M34CM1R268"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    // DOM elements
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const emailError = document.getElementById('email-error');
+    const passwordError = document.getElementById('password-error');
+    const loginError = document.getElementById('login-error');
+    const successMessage = document.getElementById('success-message');
+    const loginBtn = document.querySelector('.login-button');
+    const forgotPasswordLink = document.getElementById('forgot-password-link');
+    const forgotPasswordModal = document.getElementById('forgot-password-modal');
+    const closeModalBtn = document.getElementById('close-modal');
+    const resetEmailInput = document.getElementById('reset-email');
+    const resetEmailError = document.getElementById('reset-email-error');
+    const resetError = document.getElementById('reset-error');
+    const resetSuccess = document.getElementById('reset-success');
+    const sendResetLinkBtn = document.getElementById('send-reset-link');
+
+    // Show modal when forgot password link is clicked
+    forgotPasswordLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      forgotPasswordModal.style.display = 'flex';
+      resetEmailInput.value = emailInput.value; // Pre-fill with email if available
+    });
+
+    // Close modal when X button is clicked
+    closeModalBtn.addEventListener('click', () => {
+      forgotPasswordModal.style.display = 'none';
+      resetError.style.display = 'none';
+      resetSuccess.style.display = 'none';
+    });
+
+    // Close modal when clicking outside modal content
+    window.addEventListener('click', (e) => {
+      if (e.target === forgotPasswordModal) {
+        forgotPasswordModal.style.display = 'none';
+        resetError.style.display = 'none';
+        resetSuccess.style.display = 'none';
+      }
+    });
+
+    function showError(element, message) {
+      element.textContent = message;
+      element.style.display = 'block';
+    }
+
+    function showSuccess(element, message) {
+      element.textContent = message;
+      element.style.display = 'block';
+    }
+
+    function hideErrors() {
+      emailError.style.display = 'none';
+      passwordError.style.display = 'none';
+      loginError.style.display = 'none';
+      resetEmailError.style.display = 'none';
+      resetError.style.display = 'none';
+      successMessage.style.display = 'none';
+      resetSuccess.style.display = 'none';
+    }
+
+    // Send password reset email
+    sendResetLinkBtn.addEventListener('click', () => {
+      const email = resetEmailInput.value.trim();
+      hideErrors();
+      
+      if (!email) {
+        showError(resetEmailError, "Email is required");
+        return;
+      }
+      
+      sendResetLinkBtn.classList.add('loading');
+      
+      auth.sendPasswordResetEmail(email)
+        .then(() => {
+          showSuccess(resetSuccess, "Password reset link sent to your email. Please check your inbox.");
+          sendResetLinkBtn.classList.remove('loading');
+          resetEmailInput.value = '';
+          
+          // Close modal after 3 seconds
+          setTimeout(() => {
+            forgotPasswordModal.style.display = 'none';
+            resetSuccess.style.display = 'none';
+          }, 3000);
+        })
+        .catch((error) => {
+          let errorMessage = "Failed to send reset link";
+          if (error.code === "auth/invalid-email") {
+            errorMessage = "Invalid email address";
+          } else if (error.code === "auth/user-not-found") {
+            errorMessage = "No account found with this email";
+          }
+          showError(resetError, errorMessage);
+          sendResetLinkBtn.classList.remove('loading');
+        });
+    });
+
+    function login() {
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+      
+      hideErrors();
+      
+      // Validate inputs
+      if (!email) {
+        showError(emailError, "Email is required");
+        return;
+      }
+      
+      if (!password) {
+        showError(passwordError, "Password is required");
+        return;
+      }
+      
+      // Show loading state
+      loginBtn.classList.add('loading');
+      
+      // Sign in with Firebase
+      auth.signInWithEmailAndPassword(email, password)
+        .then((userCredential) => {
+          // Redirect to mine.html after successful login
+          window.location.href = "maine.html";
+        })
+        .catch((error) => {
+          // Show error message
+          let errorMessage = "Login failed";
+          if (error.code === "auth/invalid-email") {
+            errorMessage = "Invalid email format";
+          } else if (error.code === "auth/user-not-found") {
+            errorMessage = "User not found";
+          } else if (error.code === "auth/wrong-password") {
+            errorMessage = "Incorrect password";
+          }
+          showError(loginError, errorMessage);
+          loginBtn.classList.remove('loading');
+        });
+    }
+    
+    // Allow form submission with Enter key
+    document.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        login();
+      }
+    });
+  </script>
+</body>
+</html>
